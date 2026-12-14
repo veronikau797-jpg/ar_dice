@@ -1,187 +1,83 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#f5f5f5">
-  <title>AR Dice — интерактивный кубик</title>
-
-  <!-- A-Frame и MindAR загружаются из CDN. Для первого запуска нужен интернет. -->
-  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-
-  <style>
-    :root { color-scheme: light; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #f5f5f5; color: #171717; }
-    #ar-scene { position: fixed; inset: 0; z-index: 1; }
-    .panel {
-      position: fixed; z-index: 5; left: 16px; right: 16px; bottom: max(18px, env(safe-area-inset-bottom));
-      max-width: 440px; margin: 0 auto; padding: 16px; border: 1px solid rgba(0,0,0,.08);
-      border-radius: 22px; background: rgba(255,255,255,.94); box-shadow: 0 12px 40px rgba(0,0,0,.12);
-      backdrop-filter: blur(12px);
-    }
-    .topline { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
-    h1 { font-size: 18px; margin: 0; letter-spacing: -.03em; }
-    .tag { font-size: 11px; color:#666; border:1px solid #e7e7e7; border-radius:99px; padding:5px 9px; }
-    #status { margin: 0 0 12px; font-size: 13px; line-height:1.4; color:#666; min-height:18px; }
-    .actions { display:flex; gap:10px; }
-    button {
-      appearance:none; border:0; border-radius:14px; min-height:48px; padding:0 18px;
-      font: inherit; font-size:14px; font-weight:650; cursor:pointer;
-    }
-    #roll { flex:1; background:#171717; color:white; }
-    #roll:disabled { opacity:.4; cursor:not-allowed; }
-    #reset { background:#eeeeee; color:#222; }
-    #result { font-size:13px; color:#555; text-align:center; margin-top:10px; min-height:18px; }
-    #permission { position:fixed; inset:0; z-index:10; display:none; place-items:center; padding:24px; background:#f5f5f5; text-align:center; }
-    #permission .card { max-width:360px; background:white; border-radius:22px; padding:24px; box-shadow:0 12px 40px #0001; }
-    #permission h2 { margin:0 0 8px; font-size:20px; }
-    #permission p { color:#666; font-size:14px; line-height:1.5; }
-    #permission button { background:#171717; color:white; width:100%; }
-    .hint { font-size:11px; color:#888; text-align:center; margin-top:10px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f5f1ff">
+<title>AR Dice — брось кубик</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#211b32;background:#f6f2ff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f6f2ff}
+#ar-scene{position:fixed;inset:0;z-index:1}
+.panel{position:fixed;z-index:5;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:16px;border:1px solid #e3d8ff;border-radius:24px;background:rgba(255,255,255,.94);box-shadow:0 12px 38px #32205b22;backdrop-filter:blur(14px)}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}h1{font-size:20px;letter-spacing:-.04em;margin:0}.tag{font-size:10px;letter-spacing:.08em;color:#7155a8;background:#f0e9ff;border-radius:99px;padding:6px 9px}
+#status{font-size:13px;line-height:1.4;color:#645a78;min-height:18px;margin:0 0 12px}.actions{display:flex;gap:10px}button{appearance:none;border:0;border-radius:15px;min-height:50px;padding:0 17px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}#roll{flex:1;background:#7048c8;color:white;box-shadow:0 5px 14px #7048c833}#roll:disabled{opacity:.4;box-shadow:none}#reset{background:#f0ebf8;color:#3b3150}#result{text-align:center;font-size:16px;font-weight:750;color:#4c367c;margin-top:11px;min-height:22px}.hint{font-size:11px;color:#958ba7;text-align:center;margin-top:8px}
+#permission{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:22px;background:#f6f2ff;text-align:center}.card{max-width:360px;background:white;border-radius:24px;padding:24px;box-shadow:0 12px 38px #32205b22}.card h2{margin:0 0 8px}.card p{font-size:14px;line-height:1.5;color:#6b627b}.card button{background:#7048c8;color:white;width:100%}
+</style>
 </head>
 <body>
-  <a-scene id="ar-scene"
-    mindar-image="imageTargetSrc: ./target.mind; autoStart: true; uiScanning: yes; uiLoading: yes; uiError: yes;"
-    color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights: true"
-    vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-
-    <a-assets>
-      <a-mixin id="face-base" geometry="primitive: plane; width: 0.86; height: 0.86"
-        material="color: #ffffff; roughness: 0.72; metalness: 0.02"></a-mixin>
-    </a-assets>
-
-    <!-- Замените target.mind своим файлом распознаваемой картинки. -->
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-    <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <a-entity id="die" position="0 0 0.15" rotation="22 32 0">
-        <a-box width="1" height="1" depth="1"
-          material="color:#ffffff; roughness:0.58; metalness:0.03"
-          radius="0.09"></a-box>
-
-        <!-- Шесть плоскостей с числами на гранях кубика -->
-        <a-entity position="0 0 0.506">
-          <a-plane mixin="face-base" position="0 0 0"></a-plane>
-          <a-text value="1" color="#171717" align="center" baseline="center" width="4" position="0 0 0.012"></a-text>
-        </a-entity>
-        <a-entity position="0 0 -0.506" rotation="0 180 0">
-          <a-plane mixin="face-base"></a-plane>
-          <a-text value="6" color="#171717" align="center" baseline="center" width="4" position="0 0 0.012"></a-text>
-        </a-entity>
-        <a-entity position="0.506 0 0" rotation="0 90 0">
-          <a-plane mixin="face-base"></a-plane>
-          <a-text value="3" color="#171717" align="center" baseline="center" width="4" position="0 0 0.012"></a-text>
-        </a-entity>
-        <a-entity position="-0.506 0 0" rotation="0 -90 0">
-          <a-plane mixin="face-base"></a-plane>
-          <a-text value="4" color="#171717" align="center" baseline="center" width="4" position="0 0 0.012"></a-text>
-        </a-entity>
-        <a-entity position="0 0.506 0" rotation="-90 0 0">
-          <a-plane mixin="face-base"></a-plane>
-          <a-text value="2" color="#171717" align="center" baseline="center" width="4" position="0 0 0.012"></a-text>
-        </a-entity>
-        <a-entity position="0 -0.506 0" rotation="90 0 0">
-          <a-plane mixin="face-base"></a-plane>
-          <a-text value="5" color="#171717" align="center" baseline="center" width="4" position="0 0 0.012"></a-text>
-        </a-entity>
-      </a-entity>
-    </a-entity>
-  </a-scene>
-
-  <section class="panel" aria-label="Управление кубиком">
-    <div class="topline">
-      <h1>AR Dice</h1><span class="tag">WEB AUGMENTED REALITY</span>
-    </div>
-    <p id="status">Разреши доступ к камере и наведи её на маркер.</p>
-    <div class="actions">
-      <button id="roll" disabled>Бросить кубик</button>
-      <button id="reset" type="button">Сбросить</button>
-    </div>
-    <div id="result" aria-live="polite">Результат появится здесь</div>
-    <div class="hint">Наведи камеру на изображение-маркер • Регистрация не нужна</div>
-  </section>
-
-  <div id="permission">
-    <div class="card">
-      <h2>Нужен доступ к камере</h2>
-      <p>Открой страницу по HTTPS и разреши браузеру использовать камеру. Аккаунт не требуется.</p>
-      <button id="retry">Понятно</button>
-    </div>
-  </div>
-
-  <script>
-    (() => {
-      const target = document.querySelector('#target');
-      const die = document.querySelector('#die');
-      const rollButton = document.querySelector('#roll');
-      const resetButton = document.querySelector('#reset');
-      const status = document.querySelector('#status');
-      const result = document.querySelector('#result');
-      const permission = document.querySelector('#permission');
-      let visible = false;
-      let rolling = false;
-
-      target.addEventListener('targetFound', () => {
-        visible = true;
-        rollButton.disabled = false;
-        status.textContent = 'Маркер найден. Можно бросать кубик!';
-      });
-
-      target.addEventListener('targetLost', () => {
-        visible = false;
-        rollButton.disabled = true;
-        status.textContent = 'Маркер не виден. Наведи камеру на изображение.';
-      });
-
-      function animateRoll() {
-        if (!visible || rolling) return;
-        rolling = true;
-        rollButton.disabled = true;
-        result.textContent = 'Кубик вращается…';
-        const value = Math.floor(Math.random() * 6) + 1;
-
-        const current = die.getAttribute('rotation');
-        die.setAttribute('animation__roll', {
-          property: 'rotation',
-          from: `${current.x} ${current.y} ${current.z}`,
-          to: `${current.x + 540} ${current.y + 720} ${current.z + 360}`,
-          dur: 950,
-          easing: 'easeOutCubic'
-        });
-
-        window.setTimeout(() => {
-          die.removeAttribute('animation__roll');
-          die.setAttribute('rotation', '22 32 0');
-          result.textContent = `Выпало: ${value}`;
-          status.textContent = 'Готово! Можешь бросить ещё раз.';
-          rolling = false;
-          rollButton.disabled = !visible;
-        }, 1000);
-      }
-
-      rollButton.addEventListener('click', animateRoll);
-      resetButton.addEventListener('click', () => {
-        if (rolling) return;
-        die.removeAttribute('animation__roll');
-        die.setAttribute('rotation', '22 32 0');
-        result.textContent = 'Результат появится здесь';
-        status.textContent = visible ? 'Маркер найден. Можно бросать кубик!' : 'Наведи камеру на маркер.';
-      });
-      document.querySelector('#retry').addEventListener('click', () => permission.style.display = 'none');
-
-      // Показываем понятное сообщение, если браузер не может запустить камеру.
-      window.addEventListener('error', (event) => {
-        const message = String(event.message || '');
-        if (/camera|getUserMedia|permission/i.test(message)) {
-          permission.style.display = 'grid';
-        }
-      });
-      if (!window.isSecureContext && location.hostname !== 'localhost') {
-        status.textContent = 'Для доступа к камере открой сайт через HTTPS.';
-      }
-    })();
-  </script>
-</body>
-</html>
+<a-scene id="ar-scene" mindar-image="imageTargetSrc: ./target.mind; autoStart: true; uiScanning: no; uiLoading: no; uiError: no; filterMinCF: 0.0001; filterBeta: 1000; warmupTolerance: 5; missTolerance: 8;" color-space="sRGB" renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+<a-assets></a-assets>
+<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+<a-entity id="target" mindar-image-target="targetIndex: 0">
+  <a-entity id="die" position="0 0 0.22" rotation="24 32 8">
+    <a-box width="0.92" height="0.92" depth="0.92" material="color: #fffdfb; roughness: 0.42; metalness: 0.02"></a-box>
+    <a-entity id="pip-faces"></a-entity>
+  </a-entity>
+</a-entity>
+</a-scene>
+<section class="panel" aria-label="Управление кубиком">
+ <div class="topline"><h1>🎲 AR Dice</h1><span class="tag">МИНИ-ИГРА</span></div>
+ <p id="status">Запускаем камеру… Разреши доступ и наведи её на маркер.</p>
+ <div class="actions"><button id="roll" disabled>Бросить кубик</button><button id="reset" type="button">Сбросить</button></div>
+ <div id="result" aria-live="polite">Ждём распознавания маркера</div>
+ <div class="hint">Нужен распечатанный AR-маркер • Без регистрации и установки приложения</div>
+</section>
+<div id="permission"><div class="card"><h2>Нужен доступ к камере</h2><p>Открой сайт по HTTPS и разреши браузеру использовать камеру. Если запрос не появился, проверь разрешение камеры для сайта в настройках браузера.</p><button id="retry">Понятно</button></div></div>
+<script>
+(()=>{
+ const target=document.querySelector('#target'),die=document.querySelector('#die'),faces=document.querySelector('#pip-faces');
+ const rollButton=document.querySelector('#roll'),resetButton=document.querySelector('#reset'),status=document.querySelector('#status'),result=document.querySelector('#result'),permission=document.querySelector('#permission');
+ let visible=false,rolling=false,rollTimer=null;
+ const patterns={
+  1:[[0,0]],
+  2:[[-.22,.22],[.22,-.22]],
+  3:[[-.22,.22],[0,0],[.22,-.22]],
+  4:[[-.22,.22],[.22,.22],[-.22,-.22],[.22,-.22]],
+  5:[[-.22,.22],[.22,.22],[0,0],[-.22,-.22],[.22,-.22]],
+  6:[[-.22,.25],[0,.25],[.22,.25],[-.22,-.25],[0,-.25],[.22,-.25]]
+ };
+ const orientations=[
+  {p:'0 0 0.466',r:'0 0 0'}, {p:'0 0 -0.466',r:'0 180 0'},
+  {p:'0.466 0 0',r:'0 90 0'}, {p:'-0.466 0 0',r:'0 -90 0'},
+  {p:'0 0.466 0',r:'-90 0 0'}, {p:'0 -0.466 0',r:'90 0 0'}
+ ];
+ // Standard die layout: opposite faces sum to seven.
+ const values=[1,6,3,4,2,5];
+ orientations.forEach((o,i)=>{
+  const face=document.createElement('a-entity');face.setAttribute('position',o.p);face.setAttribute('rotation',o.r);
+  patterns[values[i]].forEach(([x,y])=>{
+   const pip=document.createElement('a-sphere');pip.setAttribute('radius','0.058');pip.setAttribute('position',`${x} ${y} 0`);pip.setAttribute('material','color: #211b32; roughness: 0.35');face.appendChild(pip);
+  });faces.appendChild(face);
+ });
+ target.addEventListener('targetFound',()=>{visible=true;rollButton.disabled=rolling;status.textContent='Маркер найден! Можно бросать кубик.';result.textContent='Готов к броску';});
+ target.addEventListener('targetLost',()=>{visible=false;rollButton.disabled=true;if(!rolling)status.textContent='Маркер не виден. Наведи камеру на распечатанную картинку.';});
+ function roll(){
+  if(!visible||rolling)return;rolling=true;rollButton.disabled=true;const value=Math.floor(Math.random()*6)+1;result.textContent='Кубик вращается…';status.textContent='Бросаем!';
+  const current=die.getAttribute('rotation')||{x:24,y:32,z:8};
+  const end={x:current.x+720+Math.floor(Math.random()*3)*90,y:current.y+900+Math.floor(Math.random()*3)*90,z:current.z+360+Math.floor(Math.random()*3)*90};
+  die.removeAttribute('animation__roll');die.setAttribute('animation__roll',{property:'rotation',from:`${current.x} ${current.y} ${current.z}`,to:`${end.x} ${end.y} ${end.z}`,dur:1450,easing:'easeOutCubic'});
+  clearTimeout(rollTimer);rollTimer=setTimeout(()=>{die.removeAttribute('animation__roll');die.setAttribute('rotation',`${end.x} ${end.y} ${end.z}`);result.textContent=`Выпало: ${value}`;status.textContent=visible?'Готово! Можешь бросить ещё раз.':'Поднеси маркер снова, чтобы продолжить.';rolling=false;rollButton.disabled=!visible;},1500);
+ }
+ rollButton.addEventListener('click',roll);
+ resetButton.addEventListener('click',()=>{if(rolling){clearTimeout(rollTimer);rolling=false;}die.removeAttribute('animation__roll');die.setAttribute('rotation','24 32 8');result.textContent='Готов к броску';status.textContent=visible?'Маркер найден! Можно бросать кубик.':'Наведи камеру на распечатанный маркер.';rollButton.disabled=!visible;});
+ document.querySelector('#retry').addEventListener('click',()=>permission.style.display='none');
+ window.addEventListener('error',e=>{if(/camera|getUserMedia|permission/i.test(String(e.message||''))){permission.style.display='grid';status.textContent='Не удалось открыть камеру. Проверь разрешение браузера.';}});
+ document.querySelector('#ar-scene').addEventListener('arReady',()=>{status.textContent='Камера включена. Наведи её на AR-маркер.';});
+ document.querySelector('#ar-scene').addEventListener('arError',()=>{status.textContent='Не удалось запустить AR. Проверь камеру и подключение к интернету.';permission.style.display='grid';});
+ if(!window.isSecureContext&&location.hostname!=='localhost')status.textContent='Для доступа к камере открой сайт через HTTPS.';
+})();
+</script>
+</body></html>
